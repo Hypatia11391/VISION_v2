@@ -5,6 +5,8 @@ compile_commands.json
 calibation_photos/.cap_venv
 build/*
 include/*
+logs/*
 
 !build/.gitkeep
 !include/.gitkeep
+!logs/.gitkeep
