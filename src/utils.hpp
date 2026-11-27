@@ -38,7 +38,7 @@ struct Image {
 struct CameraPose {
     int apriltag_set_number;
     Eigen::Matrix4d pose;
-    Eigen::Matrix<double, 6, 1> uncertainty;
+    Eigen::Matrix<double, 6, 6> uncertainty;
 };
 
 struct CameraPoseSet {
