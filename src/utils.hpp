@@ -5,6 +5,8 @@
 #include <mutex>
 #include <condition_variable>
 #include <vector>
+#include <format>
+#include <networktables/NetworkTableInstance.h>
 
 #include "Eigen/Dense"
 #include <opencv2/opencv.hpp>
@@ -44,6 +46,15 @@ struct CameraPoseSet {
     std::vector<CameraPose> camera_poses;
     double timestamp;
 };
+
+inline int64_t get_synced_time_ms(nt::NetworkTableInstance inst) {
+    std::cout << std::format("{}, {}", nt::Now(), inst.GetServerTimeOffset().value_or(0)) << std::endl;
+    double micro_s = static_cast<double>(nt::Now() + inst.GetServerTimeOffset().value_or(0));
+    double ms = micro_s/1000;
+    std::cout << ms << std::endl;
+
+    return ms;
+}
 
 inline Eigen::MatrixXd jacobianPsuedoInverse(const Eigen::MatrixXd &J, double lambda = 0.001) { // <--------- This is AI generated. Use at your own risk.
     int rows = J.rows(); // <------------ syntax error: J is pointer?
@@ -109,7 +120,7 @@ inline Eigen::Matrix<double, 6, 6> transformPoseCovariance(
 
 
 template <typename T>
-class ThreadSafeQueue {
+class ThreadSafeQueue { // <---------------------------------- This function was AI generated. Seems to work however.
     private:
         std::queue<T> queue_;
         std::mutex mutex_;
@@ -122,7 +133,7 @@ class ThreadSafeQueue {
 
         // Called by the producer thread
         void push(T item) {
-            // std::lock_guard automatically locks the mutex, and unlocks it when this function finishes. Never manually lock/unlock!
+            // std::lock_guard automatically locks the mutex, and unlocks it when this function finishes.
             std::lock_guard<std::mutex> lock(mutex_);
             
             // Drop the oldest frame if falling behind.
@@ -138,14 +149,22 @@ class ThreadSafeQueue {
 
         // Called by the consumer thread)
         void pop(T& item) {
+            //std::cout << "Entering pop, empty = " << queue_.empty() << std::endl;
+
             // std::unique_lock is required for condition variables.
             std::unique_lock<std::mutex> lock(mutex_);
+
+            //std::cout << "Created Lock" << std::endl;
             
             // This puts the thread to sleep until the queue is not empty. It safely releases the mutex while sleeping, and reacquires it upon waking.
             cond_var_.wait(lock, [this]() { return !queue_.empty(); });
             
+	        //std::cout << "Waited" << std::endl;
+
             item = std::move(queue_.front());
             queue_.pop();
+
+            //std::cout << "Popped" << std::endl;
             
             // The lock is automatically released when this function ends.
         }

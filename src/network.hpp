@@ -6,9 +6,10 @@
 namespace VS {
 class Network {
 private:
-    std::vector<VS::ThreadSafeQueue<CameraPoseSet>*> pose_queues;
+    VS::ThreadSafeQueue<CameraPoseSet>* pose_queue;
+    nt::NetworkTableInstance& nt_inst;
 public:
-    Network(std::vector<VS::ThreadSafeQueue<CameraPoseSet>*> input_queues);
+    Network(VS::ThreadSafeQueue<CameraPoseSet>* pose_queue, nt::NetworkTableInstance& nt_inst);
 
     void run();
 };

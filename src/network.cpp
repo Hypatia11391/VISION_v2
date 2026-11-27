@@ -1,46 +1,48 @@
 #include "network.hpp"
+#include "constants.hpp"
 #include "utils.hpp"
 #include <vector>
-#include <chrono>
-#include <thread>
+//#include <chrono>
+//#include <thread>
 #include <networktables/NetworkTable.h>
 #include <networktables/NetworkTableInstance.h>
 #include <networktables/DoubleTopic.h>
 #include <networktables/DoubleArrayTopic.h>
 
-VS::Network::Network(std::vector<VS::ThreadSafeQueue<VS::CameraPoseSet>*> input_queues) : pose_queues(input_queues) {}
+VS::Network::Network(VS::ThreadSafeQueue<VS::CameraPoseSet>* input_queue, nt::NetworkTableInstance& table_inst) : pose_queue(input_queue), nt_inst(table_inst) {}
 
 void VS::Network::run() {
-    auto nt = nt::NetworkTableInstance::GetDefault();
-    nt.StartClient4("RaspberryPiVision");
-    //nt.SetServer("192.168.0.44", 5810); // <----------------- May not be needed
+    VS::CameraPoseSet poses;
 
-    auto table = nt.GetTable("Vision");
-    auto pose_pub = table->GetDoubleArrayTopic("pose").Publish();
-    
-    int num_cams = pose_queues.size();
-    std::vector<VS::CameraPoseSet> poses;
-    poses.resize(num_cams);
+    auto table = nt_inst.GetTable("datatable");
+    auto pose_pub = table->GetDoubleArrayTopic("robot_pose").Publish({.periodic = Constants::net_table_update_speed/1000});
 
     while (true) {
-        for (int i = 0; i < num_cams; i ++) {
-            pose_queues[i]->pop(poses[i]);
+        //std::cout << "Trying to pop pose" << std::endl;
+        pose_queue->pop(poses);
+        //std::cout << "Succeeded popping pose" << std::endl;
 
-            for (int j = 0; j < poses[i].camera_poses.size(); j ++) { // <---------------------- Might fail because num poses is > than num cameras
+        for (int j = 0; j < poses.camera_poses.size(); j++) {
                 // Serialize CameraPose struct into an array of doubles
                 std::vector<double> pose_vector;
-                pose_vector.push_back(poses[i].timestamp);
-                pose_vector.push_back(static_cast<double>(poses[i].camera_id));
+
+                pose_vector.push_back(poses.timestamp);
+                pose_vector.push_back(static_cast<double>(poses.camera_id));
                 
-                VS::CameraPose camera_pose = poses[i].camera_poses[j];
+                VS::CameraPose camera_pose = poses.camera_poses[j];
                 pose_vector.push_back(static_cast<double>(camera_pose.apriltag_set_number));
-                pose_vector.insert(pose_vector.end(), camera_pose.pose.data(), camera_pose.pose.data()+camera_pose.pose.size());
-                pose_vector.insert(pose_vector.end(), camera_pose.uncertainty.data(), camera_pose.uncertainty.data()+camera_pose.uncertainty.size());
+                pose_vector.insert(pose_vector.end(), camera_pose.pose.data(), camera_pose.pose.data() + camera_pose.pose.size());
+                pose_vector.insert(pose_vector.end(), camera_pose.uncertainty.data(), camera_pose.uncertainty.data() + camera_pose.uncertainty.size());
+
+                //std::cout << "Vals:" << std::endl;
+
+                //for (const auto& val : pose_vector) {
+                //        std::cout << val << ", ";
+                //}
+                //std::cout << std::endl;
 
                 pose_pub.Set(pose_vector);
-            }
+                //std::cout << "Set to network" << std::endl;
         }
-        
-        std::this_thread::sleep_for(std::chrono::milliseconds(10));  // Sleep between pose checks. TODO delay may need to be adjusted or removed depending on how fast new pose data is being added to pose_queues
     }
 }

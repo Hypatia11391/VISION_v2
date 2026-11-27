@@ -8,7 +8,7 @@
 
 namespace Constants {
     inline constexpr double tag_size = 0.1651; // Tag side length in meters
-    inline constexpr double exposure_time = 50.0; // in 100s of microseconds
+    inline constexpr double exposure_time = 20.0; // in 100s of microseconds (or .1 ms)
     
     // This is the number of reference frames to calculate the pose in.
     // Typically 1 global, + 1 for every important indipendant gamepice.
@@ -54,4 +54,6 @@ namespace Constants {
     inline constexpr double req_confidence = 0.99; // Required confidence for the pnp algorithm. Increasing requires more iterations.
 
     inline constexpr double pixel_sigma_sq = 1.0; // The estimated squared standard deviation in image point [pixels] accuracy
+
+    inline constexpr double net_table_update_speed = 10; // ms
 }

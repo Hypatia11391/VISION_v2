@@ -38,7 +38,7 @@ std::vector<VS::Points> VS::PoseEstimator::get_points(zarray_t *detections){ // 
             // Check if the detection is in the set
             if (std::binary_search(Constants::apriltag_ids_for_each_frame[set_id].begin(), Constants::apriltag_ids_for_each_frame[set_id].end(), det->id)) {
                 for (int corner = 0; corner < 4; corner ++) { // <----------------------------- Possible optimizations: Memory alocation of vector, and pose inversion to custom closed form function, or transpositiona rather than inversion.
-                    Eigen::Vector4d obj_point_eigen = Constants::apriltag_poses_in_global[det->id - 1].inverse() * obj_point_choices[corner];
+                    Eigen::Vector4d obj_point_eigen = Constants::apriltag_poses_in_global[det->id - 1]/*.inverse()*/ * obj_point_choices[corner];
                     
                     cv::Point3d obj_point = {obj_point_eigen[0], obj_point_eigen[1], obj_point_eigen[2]};
                     cv::Point2d im_point = {det->p[corner][0], det->p[corner][1]};
@@ -196,18 +196,19 @@ void VS::PoseEstimator::run() {
             
             current_pose.timestamp = frame.timestamp;
             
-            std::cout << "Got image in: " << current_ms - current_pose.timestamp << " ms" << std::endl;
-            std::cout << "Got detections in: " << duration.count() << " ms\n";
+//            std::cout << "Got image in: " << current_ms - current_pose.timestamp << " ms" << std::endl;
+//            std::cout << "Got detections in: " << duration.count() << " ms\n";
 
             current_time_sys = std::chrono::system_clock::now();
             current_time = current_time_sys.time_since_epoch();
             current_ms = std::chrono::duration_cast<std::chrono::milliseconds>(current_time).count();
             std::cout << "Processing time: " << current_ms - current_pose.timestamp << " ms" << std::endl;
             if (!current_pose.camera_poses.empty()) {
-                std::cout << current_pose.camera_poses[0].pose << std::endl;
+                std::cout << current_pose.camera_poses[0].pose << "\n\n";
+//                std::cout << "Trying to push to pose queue: " << std::endl;
+                output_pose_queue.push(current_pose);
+//                std::cout << "finished pushing" << std::endl;
             }
-
-            output_pose_queue.push(current_pose);
         }
 
         zarray_destroy(detections);
