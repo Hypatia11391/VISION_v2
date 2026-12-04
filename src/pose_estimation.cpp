@@ -205,6 +205,7 @@ void VS::PoseEstimator::run() {
             std::cout << "Processing time: " << current_ms - current_pose.timestamp << " ms" << std::endl;
             if (!current_pose.camera_poses.empty()) {
                 std::cout << current_pose.camera_poses[0].pose << "\n\n";
+		std::cout << "Covariance:\n" << current_pose.camera_poses[0].uncertainty << "\n\n";
 //                std::cout << "Trying to push to pose queue: " << std::endl;
                 output_pose_queue.push(current_pose);
 //                std::cout << "finished pushing" << std::endl;
