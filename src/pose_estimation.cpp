@@ -55,7 +55,7 @@ std::vector<VS::Points> VS::PoseEstimator::get_points(zarray_t *detections){ // 
     return out;
 }
 
-Eigen::Matrix<double, 6, 6> VS::PoseEstimator::get_cov_mat(VS::Points actual_points, cv::Mat inliers, Eigen::Matrix<double, 6, 6> T_mat, cv::Mat rvec, cv::Mat tvec) {
+Eigen::Matrix<double, 6, 6> VS::PoseEstimator::get_cov_mat(VS::Points actual_points, cv::Mat inliers, Eigen::Matrix4d T_mat, cv::Mat rvec, cv::Mat tvec) {
     using Mat6 = Eigen::Matrix<double, 6, 6>;
 
     const Mat6 bad = Mat6::Identity() * 1e9;
