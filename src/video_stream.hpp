@@ -6,15 +6,15 @@
 namespace VS {
 class VideoStream {
 private:
-    int cam_id;
-    VS::ThreadSafeQueue<Image>& output_queue;
-    nt::NetworkTableInstance& nt_inst;
+    int camId;
+    VS::ThreadSafeQueue<Image>& outputQueue;
+    nt::NetworkTableInstance& ntInst;
 
 public:
-    VideoStream(int cam_id, VS::ThreadSafeQueue<Image>& output_queue, nt::NetworkTableInstance& nt_inst);
+    VideoStream(int camId, VS::ThreadSafeQueue<Image>& outputQueue, nt::NetworkTableInstance& ntInst);
 
-    double compute_realtime_monotonic_offset_ms();
-    void video_stream();
+    double computeRealtimeMonotonicOffsetMs();
+    void videoStream();
 
 };
 }

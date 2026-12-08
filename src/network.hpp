@@ -1,15 +1,16 @@
 #pragma once
 
 #include "utils.hpp"
-#include <vector>
+#include <networktables/NetworkTable.h>
+#include <networktables/NetworkTableInstance.h>
 
 namespace VS {
 class Network {
 private:
-    VS::ThreadSafeQueue<CameraPoseSet>* pose_queue;
-    nt::NetworkTableInstance& nt_inst;
+    VS::ThreadSafeQueue<CameraPoseSet>* poseQueue;
+    nt::NetworkTableInstance& ntInst;
 public:
-    Network(VS::ThreadSafeQueue<CameraPoseSet>* pose_queue, nt::NetworkTableInstance& nt_inst);
+    Network(VS::ThreadSafeQueue<CameraPoseSet>* poseQueue, nt::NetworkTableInstance& ntInst);
 
     void run();
 };

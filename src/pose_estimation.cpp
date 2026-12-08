@@ -14,21 +14,21 @@
 #include <opencv2/core/eigen.hpp>
 #include <vector>
 
-VS::PoseEstimator::PoseEstimator(int id, VS::ThreadSafeQueue<Image>& input_queue, VS::ThreadSafeQueue<CameraPoseSet>& output_queue)
-    : cam_id(id), frame_queue(input_queue), output_pose_queue(output_queue) {}
+VS::PoseEstimator::PoseEstimator(int id, VS::ThreadSafeQueue<Image>& inputQueue, VS::ThreadSafeQueue<CameraPoseSet>& outputQueue)
+    : camId(id), frameQueue(inputQueue), outputPoseQueue(outputQueue) {}
 
-std::vector<VS::Points> VS::PoseEstimator::get_points(zarray_t *detections){ // <------------------------- Test point order. May be incorrect.
-    std::array<Eigen::Vector4d, 4> obj_point_choices;
-    obj_point_choices[0] = Eigen::Vector4d(-Constants::tag_size/2, Constants::tag_size/2, 0.0, 1.0);
-    obj_point_choices[1] = Eigen::Vector4d(Constants::tag_size/2, Constants::tag_size/2, 0.0, 1.0);
-    obj_point_choices[2] = Eigen::Vector4d(Constants::tag_size/2, -Constants::tag_size/2, 0.0, 1.0);
-    obj_point_choices[3] = Eigen::Vector4d(-Constants::tag_size/2, -Constants::tag_size/2, 0.0, 1.0);
+std::vector<VS::Points> VS::PoseEstimator::getPoints(zarray_t *detections){ // <------------------------- Test point order. May be incorrect.
+    std::array<Eigen::Vector4d, 4> objPointChoices;
+    objPointChoices[0] = Eigen::Vector4d(-Constants::TAG_SIZE/2, Constants::TAG_SIZE/2, 0.0, 1.0);
+    objPointChoices[1] = Eigen::Vector4d(Constants::TAG_SIZE/2, Constants::TAG_SIZE/2, 0.0, 1.0);
+    objPointChoices[2] = Eigen::Vector4d(Constants::TAG_SIZE/2, -Constants::TAG_SIZE/2, 0.0, 1.0);
+    objPointChoices[3] = Eigen::Vector4d(-Constants::TAG_SIZE/2, -Constants::TAG_SIZE/2, 0.0, 1.0);
 
     std::vector<VS::Points> out;
 
-    for (int set_id = 0; set_id < Constants::num_ref_frames; set_id ++) {
+    for (int setId = 0; setId < Constants::NUM_REF_FRAMES; setId ++) {
         VS::Points points;
-        points.set_id = set_id;
+        points.setId = setId;
 
         // For each detection
         for (int i = 0; i < zarray_size(detections); i++) {
@@ -36,15 +36,15 @@ std::vector<VS::Points> VS::PoseEstimator::get_points(zarray_t *detections){ // 
             zarray_get(detections, i, &det);
 
             // Check if the detection is in the set
-            if (std::binary_search(Constants::apriltag_ids_for_each_frame[set_id].begin(), Constants::apriltag_ids_for_each_frame[set_id].end(), det->id)) {
+            if (std::binary_search(Constants::APRILTAG_IDS_FOR_EACH_FRAME[setId].begin(), Constants::APRILTAG_IDS_FOR_EACH_FRAME[setId].end(), det->id)) {
                 for (int corner = 0; corner < 4; corner ++) { // <----------------------------- Possible optimizations: Memory alocation of vector, and pose inversion to custom closed form function, or transpositiona rather than inversion.
-                    Eigen::Vector4d obj_point_eigen = Constants::apriltag_poses_in_global[det->id - 1]/*.inverse()*/ * obj_point_choices[corner];
+                    Eigen::Vector4d objPointEigen = Constants::APRILTAG_POSES_IN_GLOBAL[det->id - 1]/*.inverse()*/ * objPointChoices[corner];
                     
-                    cv::Point3d obj_point = {obj_point_eigen[0], obj_point_eigen[1], obj_point_eigen[2]};
-                    cv::Point2d im_point = {det->p[corner][0], det->p[corner][1]};
+                    cv::Point3d objPoint = {objPointEigen[0], objPointEigen[1], objPointEigen[2]};
+                    cv::Point2d imPoint = {det->p[corner][0], det->p[corner][1]};
 
-                    points.obj_points.push_back(obj_point);
-                    points.img_points.push_back(im_point);
+                    points.objPoints.push_back(objPoint);
+                    points.imgPoints.push_back(imPoint);
                 }
             }
         }
@@ -55,39 +55,39 @@ std::vector<VS::Points> VS::PoseEstimator::get_points(zarray_t *detections){ // 
     return out;
 }
 
-Eigen::Matrix<double, 6, 6> VS::PoseEstimator::get_cov_mat(VS::Points actual_points, cv::Mat inliers, Eigen::Matrix4d T_mat, cv::Mat rvec, cv::Mat tvec) {
+Eigen::Matrix<double, 6, 6> VS::PoseEstimator::getCovMat(VS::Points actualPoints, cv::Mat inliers, Eigen::Matrix4d T, cv::Mat rvec, cv::Mat tvec) {
     using Mat6 = Eigen::Matrix<double, 6, 6>;
 
-    const Mat6 bad = Mat6::Identity() * 1e9;
+    const Mat6 bad = Mat6::Identity() * 1e9; // <--------- Return this if not enough points fit or otherwise bad values
     const int N = inliers.rows;
-    const int total = actual_points.obj_points.size();
+    const int total = actualPoints.objPoints.size();
     if (N < 4) return bad;
 
-    std::vector<cv::Point3d> obj_pts(N);
-    std::vector<cv::Point2d> img_pts(N);
+    std::vector<cv::Point3d> objPts(N);
+    std::vector<cv::Point2d> imgPts(N);
     for (int i = 0; i < N; i++) {
         int idx = inliers.at<int>(i, 0);
-        obj_pts[i] = actual_points.obj_points.at(idx);
-        img_pts[i] = actual_points.img_points.at(idx);
+        objPts[i] = actualPoints.objPoints.at(idx);
+        imgPts[i] = actualPoints.imgPoints.at(idx);
     }
 
     std::vector<cv::Point2d> reprojected;
     cv::Mat jacobian;
-    cv::projectPoints(obj_pts, rvec, tvec,
-                      Constants::cameras[cam_id].intrinsics,
-                      Constants::cameras[cam_id].distortion_constants,
+    cv::projectPoints(objPts, rvec, tvec,
+                      Constants::CAMERAS[camId].intrinsics,
+                      Constants::CAMERAS[camId].distortionConstants,
                       reprojected, jacobian);
 
     Eigen::VectorXd r(2 * N);
     for (int i = 0; i < N; i++) {
-        r(2 * i)     = reprojected[i].x - img_pts[i].x;
-        r(2 * i + 1) = reprojected[i].y - img_pts[i].y;
+        r(2 * i)     = reprojected[i].x - imgPts[i].x;
+        r(2 * i + 1) = reprojected[i].y - imgPts[i].y;
     }
 
     Eigen::MatrixXd J;
     cv::cv2eigen(jacobian.colRange(0, 6), J);
 
-    Mat6 H = (J.transpose() * J) / Constants::pixel_sigma_sq; // (JᵀJ) / σ² or the inverse of the cov matrix
+    Mat6 H = (J.transpose() * J) / Constants::PIXEL_SIGMA_SQ; // (JᵀJ) / σ² or the inverse of the cov matrix
 
     // Convert to cov mat in a numerically stable manner
     Eigen::LDLT<Mat6> ldlt(H);
@@ -95,21 +95,21 @@ Eigen::Matrix<double, 6, 6> VS::PoseEstimator::get_cov_mat(VS::Points actual_poi
     Mat6 cov = ldlt.solve(Mat6::Identity());
 
     // Scale based on other uncertainty measures.
-    const double chi2 = r.squaredNorm() / Constants::pixel_sigma_sq / (2.0 * N - 6.0);
+    const double chi2 = r.squaredNorm() / Constants::PIXEL_SIGMA_SQ / (2.0 * N - 6.0);
     cov *= std::max(1.0, chi2);                                  // inflate only
     cov /= std::max(double(N) / total, 0.25);                    // rejected points => less trust
     
-    cov = VS::transformPoseCovariance(cov, T_mat*T_mat);
+    cov = VS::transformPoseCovariance(cov, T*T); // <------------------------------------------------- Might be wrong, double check
 
     return cov;
 }
 
-VS::CameraPoseSet VS::PoseEstimator::estimate_pose(std::vector<VS::Points> points) {
+VS::CameraPoseSet VS::PoseEstimator::estimatePose(std::vector<VS::Points> points) {
     VS::CameraPoseSet out;
-    out.camera_id = cam_id;
+    out.cameraId = camId;
     
-    for (const auto& points_in_ref_frame : points) {
-        if (points_in_ref_frame.obj_points.size() < 4) {
+    for (const auto& pointsInRefFrame : points) {
+        if (pointsInRefFrame.objPoints.size() < 4) {
             continue;
         }
 
@@ -119,16 +119,16 @@ VS::CameraPoseSet VS::PoseEstimator::estimate_pose(std::vector<VS::Points> point
         cv::Mat tvec;
         cv::Mat inliers;
 
-        bool successfulPnP = cv::solvePnPRansac(points_in_ref_frame.obj_points,
-                                                points_in_ref_frame.img_points,
-                                                Constants::cameras[cam_id].intrinsics,
-                                                Constants::cameras[cam_id].distortion_constants,
+        bool successfulPnP = cv::solvePnPRansac(pointsInRefFrame.objPoints,
+                                                pointsInRefFrame.imgPoints,
+                                                Constants::CAMERAS[camId].intrinsics,
+                                                Constants::CAMERAS[camId].distortionConstants,
                                                 rvec,
                                                 tvec,
                                                 false, // useExtrinsicGuess <------------ Coulb be true with an estimation of current pose as just the last frame. Try if needed for time optimization.
-                                                Constants::iterations,
-                                                Constants::reprojection_error,
-                                                Constants::req_confidence,
+                                                Constants::ITERATIONS,
+                                                Constants::REPROJECTION_ERROR,
+                                                Constants::REQ_CONFIDENCE,
                                                 inliers,
                                                 cv::SOLVEPNP_ITERATIVE
         );
@@ -141,11 +141,11 @@ VS::CameraPoseSet VS::PoseEstimator::estimate_pose(std::vector<VS::Points> point
         pose.pose = VS::getTransform(rvec, tvec).inverse();
 
         // Get pose standard deviations
-        pose.uncertainty = get_cov_mat(points_in_ref_frame, inliers, pose.pose, rvec, tvec);
+        pose.uncertainty = getCovMat(pointsInRefFrame, inliers, pose.pose, rvec, tvec);
 
-        pose.apriltag_set_number = points_in_ref_frame.set_id;
+        pose.apriltagSetNumber = pointsInRefFrame.setId;
 
-        out.camera_poses.push_back(pose);
+        out.cameraPoses.push_back(pose);
     }
 
     return out;
@@ -154,9 +154,9 @@ VS::CameraPoseSet VS::PoseEstimator::estimate_pose(std::vector<VS::Points> point
 
 void VS::PoseEstimator::run() {
     VS::Image frame;
-    //cv::Mat gray_frame;
+    //cv::Mat grayFrame;
 
-    VS::CameraPoseSet current_pose;
+    VS::CameraPoseSet currentPose;
     std::vector<VS::Points> points;
 
     apriltag_family_t *tf = tag36h11_create();
@@ -164,25 +164,25 @@ void VS::PoseEstimator::run() {
     apriltag_detector_add_family(td, tf);
 
     // Apriltag detector constants <------------------------------------- edit these?
-    td->quad_decimate = Constants::quad_decimate;
-    td->quad_sigma = Constants::quad_sigma;
-    td->nthreads = Constants::nthreads;
-    td->refine_edges = Constants::refine_edges;
+    td->quad_decimate = Constants::QUAD_DECIMATE;
+    td->quad_sigma = Constants::QUAD_SIGMA;
+    td->nthreads = Constants::NTHREADS;
+    td->refine_edges = Constants::REFINE_EDGES;
 
     while (true) {
-        frame_queue.pop(frame);
+        frameQueue.pop(frame);
 
-        auto current_time_sys = std::chrono::system_clock::now();
-        auto current_time = current_time_sys.time_since_epoch();
-        double current_ms = std::chrono::duration_cast<std::chrono::milliseconds>(current_time).count();
+        auto currentTimeSys = std::chrono::system_clock::now();
+        auto currentTime = currentTimeSys.time_since_epoch();
+        double currentMs = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime).count();
 
-        const cv::Mat& gray_frame = frame.frame;
+        const cv::Mat& grayFrame = frame.frame;
 
         image_u8_t im{
-            .width = gray_frame.cols,
-            .height = gray_frame.rows,
-            .stride = (int)gray_frame.step, 
-            .buf = gray_frame.data
+            .width = grayFrame.cols,
+            .height = grayFrame.rows,
+            .stride = (int)grayFrame.step, 
+            .buf = grayFrame.data
         };
 
         auto start = std::chrono::high_resolution_clock::now();
@@ -191,23 +191,23 @@ void VS::PoseEstimator::run() {
         auto duration = std::chrono::duration_cast<std::chrono::milliseconds>(end - start);
         
         if (zarray_size(detections) > 0) {
-            points = get_points(detections);
-            current_pose = estimate_pose(points);
+            points = getPoints(detections);
+            currentPose = estimatePose(points);
             
-            current_pose.timestamp = frame.timestamp;
+            currentPose.timestamp = frame.timestamp;
             
-//            std::cout << "Got image in: " << current_ms - current_pose.timestamp << " ms" << std::endl;
+//            std::cout << "Got image in: " << currentMs - currentPose.timestamp << " ms" << std::endl;
 //            std::cout << "Got detections in: " << duration.count() << " ms\n";
 
-            current_time_sys = std::chrono::system_clock::now();
-            current_time = current_time_sys.time_since_epoch();
-            current_ms = std::chrono::duration_cast<std::chrono::milliseconds>(current_time).count();
-            std::cout << "Processing time: " << current_ms - current_pose.timestamp << " ms" << std::endl;
-            if (!current_pose.camera_poses.empty()) {
-                std::cout << current_pose.camera_poses[0].pose << "\n\n";
-		std::cout << "Covariance:\n" << current_pose.camera_poses[0].uncertainty << "\n\n";
+            currentTimeSys = std::chrono::system_clock::now();
+            currentTime = currentTimeSys.time_since_epoch();
+            currentMs = std::chrono::duration_cast<std::chrono::milliseconds>(currentTime).count();
+            std::cout << "Processing time: " << currentMs - currentPose.timestamp << " ms" << std::endl;
+            if (!currentPose.cameraPoses.empty()) {
+                std::cout << currentPose.cameraPoses[0].pose << "\n\n";
+		std::cout << "Covariance:\n" << currentPose.cameraPoses[0].uncertainty << "\n\n";
 //                std::cout << "Trying to push to pose queue: " << std::endl;
-                output_pose_queue.push(current_pose);
+                outputPoseQueue.push(currentPose);
 //                std::cout << "finished pushing" << std::endl;
             }
         }

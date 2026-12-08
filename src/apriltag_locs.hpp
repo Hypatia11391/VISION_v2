@@ -1,13 +1,12 @@
 #pragma once
 
 #include <array>
-
 #include "Eigen/Dense"
 
 namespace Constants {
 
 // AprilTag Field Poses (ID = index + 1)
-    inline const std::array<Eigen::Matrix4d, 32> apriltag_poses_in_global = {{
+    inline const std::array<Eigen::Matrix4d, 32> APRILTAG_POSES_IN_GLOBAL = {{
         /* ID 1  */ (Eigen::Matrix4d() << 0,0,-1,  4.625594,
                                           1,0,0, 0.633222,
                                           0,-1,0, 0.889000,

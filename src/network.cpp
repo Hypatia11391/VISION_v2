@@ -9,39 +9,39 @@
 #include <networktables/DoubleTopic.h>
 #include <networktables/DoubleArrayTopic.h>
 
-VS::Network::Network(VS::ThreadSafeQueue<VS::CameraPoseSet>* input_queue, nt::NetworkTableInstance& table_inst) : pose_queue(input_queue), nt_inst(table_inst) {}
+VS::Network::Network(VS::ThreadSafeQueue<VS::CameraPoseSet>* inputQueue, nt::NetworkTableInstance& tableInst) : poseQueue(inputQueue), ntInst(tableInst) {}
 
 void VS::Network::run() {
     VS::CameraPoseSet poses;
 
-    auto table = nt_inst.GetTable("datatable");
-    auto pose_pub = table->GetDoubleArrayTopic("robot_pose").Publish({.periodic = Constants::net_table_update_speed/1000});
+    auto table = ntInst.GetTable("datatable");
+    auto posePub = table->GetDoubleArrayTopic("robot_pose").Publish({.periodic = Constants::NET_TABLE_UPDATE_SPEED/1000});
 
     while (true) {
         //std::cout << "Trying to pop pose" << std::endl;
-        pose_queue->pop(poses);
+        poseQueue->pop(poses);
         //std::cout << "Succeeded popping pose" << std::endl;
 
-        for (int j = 0; j < poses.camera_poses.size(); j++) {
+        for (int j = 0; j < poses.cameraPoses.size(); j++) {
                 // Serialize CameraPose struct into an array of doubles
-                std::vector<double> pose_vector;
+                std::vector<double> poseVector;
 
-                pose_vector.push_back(poses.timestamp);
-                pose_vector.push_back(static_cast<double>(poses.camera_id));
+                poseVector.push_back(poses.timestamp);
+                poseVector.push_back(static_cast<double>(poses.cameraId));
                 
-                VS::CameraPose camera_pose = poses.camera_poses[j];
-                pose_vector.push_back(static_cast<double>(camera_pose.apriltag_set_number));
-                pose_vector.insert(pose_vector.end(), camera_pose.pose.data(), camera_pose.pose.data() + camera_pose.pose.size());
-                pose_vector.insert(pose_vector.end(), camera_pose.uncertainty.data(), camera_pose.uncertainty.data() + camera_pose.uncertainty.size());
+                VS::CameraPose cameraPose = poses.cameraPoses[j];
+                poseVector.push_back(static_cast<double>(cameraPose.apriltagSetNumber));
+                poseVector.insert(poseVector.end(), cameraPose.pose.data(), cameraPose.pose.data() + cameraPose.pose.size());
+                poseVector.insert(poseVector.end(), cameraPose.uncertainty.data(), cameraPose.uncertainty.data() + cameraPose.uncertainty.size());
 
                 //std::cout << "Vals:" << std::endl;
 
-                //for (const auto& val : pose_vector) {
+                //for (const auto& val : poseVector) {
                 //        std::cout << val << ", ";
                 //}
                 //std::cout << std::endl;
 
-                pose_pub.Set(pose_vector);
+                posePub.Set(poseVector);
                 //std::cout << "Set to network" << std::endl;
         }
     }

@@ -16,22 +16,22 @@ namespace VS {
 class PoseEstimator {
 private:
     // Local variables
-    int cam_id;
-    VS::ThreadSafeQueue<Image>& frame_queue;
-    VS::ThreadSafeQueue<CameraPoseSet>& output_pose_queue;
+    int camId;
+    VS::ThreadSafeQueue<Image>& frameQueue;
+    VS::ThreadSafeQueue<CameraPoseSet>& outputPoseQueue;
 
-    // Returns the object and imag points of the detections in the image, that are in the apritag set defined by Constants::apriltag_ids_for_each_frame[set_id].
-    std::vector<VS::Points> get_points(zarray_t *detections);
+    // Returns the object and imag points of the detections in the image, that are in the apritag set defined by Constants::APRILTAG_IDS_FOR_EACH_FRAME[setId].
+    std::vector<VS::Points> getPoints(zarray_t *detections);
 
     // Finds the uncertainty of the estimated pose. Outputs the 6 DOF standard deviations.
-    Eigen::Matrix<double, 6, 6> get_cov_mat(VS::Points actual_points, cv::Mat inliers, Eigen::Matrix4d T_mat, cv::Mat rvec, cv::Mat tvec);// Extra function, compute covariance.
+    Eigen::Matrix<double, 6, 6> getCovMat(VS::Points actualPoints, cv::Mat inliers, Eigen::Matrix4d T_mat, cv::Mat rvec, cv::Mat tvec);// Extra function, compute covariance.
 
     // Takes in a points object, and outputs a pose transform and covariance matrix
-    VS::CameraPoseSet estimate_pose(std::vector<VS::Points> points);
+    VS::CameraPoseSet estimatePose(std::vector<VS::Points> points);
 
 public:
     void run(); // Creates the thread to process detections and runs private functions to produce poses. Writes poses to buffer
 
-    PoseEstimator(int id, VS::ThreadSafeQueue<Image>& input_queue, VS::ThreadSafeQueue<CameraPoseSet>& output_queue);
+    PoseEstimator(int id, VS::ThreadSafeQueue<Image>& inputQueue, VS::ThreadSafeQueue<CameraPoseSet>& outputQueue);
 };
 }

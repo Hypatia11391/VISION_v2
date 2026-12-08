@@ -1,28 +1,27 @@
 #pragma once
 
 #include <vector>
-
+#include <array>
 #include <opencv2/opencv.hpp>
-
 #include "utils.hpp"
 
 namespace Constants {
-    inline constexpr double tag_size = 0.1651; // Tag side length in meters
-    inline constexpr double exposure_time = 20.0; // in 100s of microseconds (or .1 ms)
+    inline constexpr double TAG_SIZE = 0.1651; // Tag side length in meters
+    inline constexpr double EXPOSURE_TIME = 20.0; // in 100s of microseconds (or .1 ms)
     
     // This is the number of reference frames to calculate the pose in.
     // Typically 1 global, + 1 for every important indipendant gamepice.
     // Eg. 3 for REBUILT 2026 (global, +1 for each hub).
-    inline constexpr int num_ref_frames = 3;
+    inline constexpr int NUM_REF_FRAMES = 3;
 
     // These are the sets of tag ids relevant for each reference frame. THEY MUST BE IN SORTED INCREASING ORDER!!!!
-    inline const std::array<std::vector<int>, num_ref_frames> apriltag_ids_for_each_frame = {{
+    inline const std::array<std::vector<int>, NUM_REF_FRAMES> APRILTAG_IDS_FOR_EACH_FRAME = {{
         {1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32},
         {2, 3, 4, 5, 8, 9, 10, 11},
         {18, 19, 20, 21, 24, 25, 26, 27}
     }};
 
-    inline const std::vector<VS::CameraInfo> cameras = {
+    inline const std::vector<VS::CameraInfo> CAMERAS = {
         // --- CAMERA 1 --- This is the camera with the black lens clamp
         {
             1600, 1304, 60, // int cam_res_width, int cam_res_height, int cam_FPS
@@ -44,16 +43,16 @@ namespace Constants {
         }
     };
 
-    inline constexpr double quad_decimate = 3.0;
-    inline constexpr double quad_sigma = 0.0;
-    inline constexpr int nthreads = 1;
-    inline constexpr int refine_edges = 1;
+    inline constexpr double QUAD_DECIMATE = 3.0;
+    inline constexpr double QUAD_SIGMA = 0.0;
+    inline constexpr int NTHREADS = 1;
+    inline constexpr int REFINE_EDGES = 1;
     
-    inline constexpr int iterations = 100; // Number of iterations for the PnP algorithm to run
-    inline constexpr double reprojection_error = 8.0;// reprojectionError (threshold to consider a point an inlier)
-    inline constexpr double req_confidence = 0.99; // Required confidence for the pnp algorithm. Increasing requires more iterations.
+    inline constexpr int ITERATIONS = 100; // Number of iterations for the PnP algorithm to run
+    inline constexpr double REPROJECTION_ERROR = 8.0;// reprojectionError (threshold to consider a point an inlier)
+    inline constexpr double REQ_CONFIDENCE = 0.99; // Required confidence for the pnp algorithm. Increasing requires more iterations.
 
-    inline constexpr double pixel_sigma_sq = 1.0; // The estimated squared standard deviation in image point [pixels] accuracy
+    inline constexpr double PIXEL_SIGMA_SQ = 1.0; // The estimated squared standard deviation in image point [pixels] accuracy
 
-    inline constexpr double net_table_update_speed = 10; // ms
+    inline constexpr double NET_TABLE_UPDATE_SPEED = 10; // ms
 }
