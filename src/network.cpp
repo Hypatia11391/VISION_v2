@@ -1,3 +1,5 @@
+#include <atomic>
+
 #include "network.hpp"
 #include "constants.hpp"
 #include "utils.hpp"
@@ -18,6 +20,10 @@ void VS::Network::run() {
     auto posePub = table->GetDoubleArrayTopic("robot_pose").Publish({.periodic = Constants::NET_TABLE_UPDATE_SPEED/1000});
 
     while (true) {
+        bool con = ntInst.IsConnected();
+        isConnected.store(con);
+        std::cout << "network connected:" << con << std::endl;
+        
         //std::cout << "Trying to pop pose" << std::endl;
         poseQueue->pop(poses);
         //std::cout << "Succeeded popping pose" << std::endl;

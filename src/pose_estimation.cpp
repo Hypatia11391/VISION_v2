@@ -168,6 +168,14 @@ void VS::PoseEstimator::run() {
     td->quad_sigma = Constants::QUAD_SIGMA;
     td->nthreads = Constants::NTHREADS;
     td->refine_edges = Constants::REFINE_EDGES;
+    
+    running.store(true);
+    struct Guard {
+        std::atomic<bool>* runningAtomic;
+        ~Guard() {
+            runningAtomic->store(false);
+        }
+    } guard{.runningAtomic=&running};
 
     while (true) {
         frameQueue.pop(frame);

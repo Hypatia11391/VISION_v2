@@ -20,7 +20,7 @@ void VS::VideoStream::videoStream() {
         std::cout << "Error: Could not open camera " << camId << " at " << Constants::CAMERAS[camId].devicePath << std::endl;
         return;
     }
-
+    
     using Clk = std::chrono::steady_clock;
     auto ms = [](auto d){ return std::chrono::duration<double, std::milli>(d).count(); };
 
@@ -48,8 +48,10 @@ void VS::VideoStream::videoStream() {
     bool success = cap.set(cv::CAP_PROP_EXPOSURE, exposureValue);
     if (success) {
         std::cout << "Exposure successfully set to: " << exposureValue/10 << "ms" << std::endl;
+        status.store(VS::VideoStreamStatus::Ok);
     } else {
         std::cerr << "Warning: Failed to set exposure. Property might not be supported by this camera/driver." << std::endl;
+        status.store(VS::VideoStreamStatus::ExposureUnset);
     }
 
     int f = (int)cap.get(cv::CAP_PROP_FOURCC);
@@ -100,6 +102,7 @@ void VS::VideoStream::videoStream() {
         else {
             std::cerr << "Warning: Dropped frame number " << frameCount << " on camera " << camId << std::endl;
             frameCount++;
+            framesDropped++;
             continue;
         }
 

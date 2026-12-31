@@ -1,9 +1,17 @@
 #pragma once
 
+#include <atomic>
 #include <opencv2/opencv.hpp>
 #include "utils.hpp"
 
 namespace VS {
+enum class VideoStreamStatus {
+    NotStarted,
+    Ok,
+    Broken,
+    ExposureUnset,
+};
+
 class VideoStream {
 private:
     int camId;
@@ -15,6 +23,9 @@ public:
 
     double computeRealtimeMonotonicOffsetMs();
     void videoStream();
+    
+    std::atomic<VS::VideoStreamStatus> status{VS::VideoStreamStatus::NotStarted};
+    std::atomic<int> framesDropped{0};
 
 };
 }

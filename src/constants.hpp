@@ -2,10 +2,14 @@
 
 #include <vector>
 #include <array>
+#include <string_view>
+#ifndef TURN_OFF_LEDS
 #include <opencv2/opencv.hpp>
 #include "utils.hpp"
+#endif
 
 namespace Constants {
+#ifndef TURN_OFF_LEDS
     inline constexpr double TAG_SIZE = 0.1651; // Tag side length in meters
     inline constexpr double EXPOSURE_TIME = 20.0; // in 100s of microseconds (or .1 ms)
     
@@ -55,4 +59,11 @@ namespace Constants {
     inline constexpr double PIXEL_SIGMA_SQ = 1.0; // The estimated squared standard deviation in image point [pixels] accuracy
 
     inline constexpr double NET_TABLE_UPDATE_SPEED = 10; // ms
+#endif
+    
+    // LED blinking
+    inline constexpr std::string_view GPIO_CHIP_NAME = "/dev/gpiochip0";
+    inline constexpr int LED1_PIN = 23;
+    inline constexpr int LED2_PIN = 25;
+    inline constexpr int LED3_PIN = 1;
 }

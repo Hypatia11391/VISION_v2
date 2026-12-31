@@ -7,6 +7,8 @@
 #include <apriltag/common/zarray.h>
 #include <opencv2/opencv.hpp>
 #include <vector>
+#include <atomic>
+
 #include "Eigen/Dense"
 
 // Custom Headers
@@ -33,5 +35,7 @@ public:
     void run(); // Creates the thread to process detections and runs private functions to produce poses. Writes poses to buffer
 
     PoseEstimator(int id, VS::ThreadSafeQueue<Image>& inputQueue, VS::ThreadSafeQueue<CameraPoseSet>& outputQueue);
+    
+    std::atomic<bool> running{false};
 };
 }

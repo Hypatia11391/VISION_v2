@@ -1,17 +1,36 @@
 #include <thread>
 #include <iostream>
+#include <chrono>
+#include <string>
 #include "network.hpp"
 #include "utils.hpp"
 #include "video_stream.hpp"
 #include "pose_estimation.hpp"
+#include "led_blinker.hpp"
 
-int main () {
+int main(int argc, char* argv[]) {
     // Create networking table.
     auto ntInst = nt::NetworkTableInstance::GetDefault();
     ntInst.StartClient4("RaspberryPiVision");
+    
+    bool inSim = false;
+    for (int i = 0; i < argc; i++) {
+        if (std::strcmp(argv[i], "--sim")) {
+            inSim = true;
+        }
+    }
+        
     ntInst.SetServerTeam(11391);
-    ntInst.SetServer("10.113.91.2", 5810);
-
+    if (inSim) {
+        std::cout << "[INFO] Starting in simulation mode" << std::endl;
+        ntInst.SetServer("127.0.0.1");
+    }
+    else {
+        ntInst.SetServer("10.113.91.2", 5810);
+    }
+    
+    std::this_thread::sleep_for(std::chrono::milliseconds(100));
+    
     // Set up queues for camera 0
     VS::ThreadSafeQueue<VS::Image> imageQueue0;
     VS::ThreadSafeQueue<VS::CameraPoseSet> outputPoseQueue;
@@ -43,12 +62,20 @@ int main () {
     VS::Network networkObj(&outputPoseQueue, ntInst);
     std::cout << "[INFO] Starting networking thread" << std::endl;
     std::thread tNetwork(&VS::Network::run, &networkObj);
-
+    
+    std::cout << "[INFO] Starting LED blinker thread" << std::endl;
+    std::jthread tLEDBlinker(
+        &VS::blinkLEDs,
+        std::vector<std::atomic<bool>*>{&estimator0.running, &estimator1.running},
+        std::vector<VS::VideoStreamLEDInfo>{{.status=&stream0.status, .framesDropped=&stream0.framesDropped},
+        {.status=&stream1.status, .framesDropped=&stream1.framesDropped}}, &networkObj.isConnected
+    );
+    
     // Make sure to wait for threads to finish
     tStream0.join();
     tEstimator0.join();
     tStream1.join();
-    tEstimator1.join();
+    //tEstimator1.join();
     tNetwork.join();
 
     return 0;
