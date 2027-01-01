@@ -4,6 +4,9 @@
 #include <chrono>
 #include <thread>
 
+#include <networktables/NetworkTable.h>
+#include <networktables/NetworkTableInstance.h>
+
 #include "video_stream.hpp"
 
 namespace VS {
@@ -30,6 +33,6 @@ void blinkLEDs(
     std::stop_token stoken,
     std::vector<std::atomic<bool>*> poseEstimatorRunnings,
     std::vector<VideoStreamLEDInfo> videoStreamInfos,
-    std::atomic<bool>* isNetworkConnected
+    nt::NetworkTableInstance& ntInst
 );
 }

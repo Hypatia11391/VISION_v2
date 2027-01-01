@@ -29,8 +29,6 @@ int main(int argc, char* argv[]) {
         ntInst.SetServer("10.113.91.2", 5810);
     }
     
-    std::this_thread::sleep_for(std::chrono::milliseconds(100));
-    
     // Set up queues for camera 0
     VS::ThreadSafeQueue<VS::Image> imageQueue0;
     VS::ThreadSafeQueue<VS::CameraPoseSet> outputPoseQueue;
@@ -67,15 +65,18 @@ int main(int argc, char* argv[]) {
     std::jthread tLEDBlinker(
         &VS::blinkLEDs,
         std::vector<std::atomic<bool>*>{&estimator0.running, &estimator1.running},
-        std::vector<VS::VideoStreamLEDInfo>{{.status=&stream0.status, .framesDropped=&stream0.framesDropped},
-        {.status=&stream1.status, .framesDropped=&stream1.framesDropped}}, &networkObj.isConnected
+        std::vector<VS::VideoStreamLEDInfo>{
+            {.status=&stream0.status, .framesDropped=&stream0.framesDropped},
+            {.status=&stream1.status, .framesDropped=&stream1.framesDropped}
+        },
+        ntInst
     );
     
     // Make sure to wait for threads to finish
     tStream0.join();
     tEstimator0.join();
     tStream1.join();
-    //tEstimator1.join();
+    tEstimator1.join();
     tNetwork.join();
 
     return 0;

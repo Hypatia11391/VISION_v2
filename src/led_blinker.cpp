@@ -14,7 +14,7 @@ void VS::blinkLEDs(
     std::stop_token stoken,
     std::vector<std::atomic<bool>*> poseEstimatorRunnings,
     std::vector<VideoStreamLEDInfo> videoStreamInfos,
-    std::atomic<bool>* isNetworkConnected
+    nt::NetworkTableInstance& ntInst
 ) {
     auto request = gpiod::chip(Constants::GPIO_CHIP_NAME)
         .prepare_request()
@@ -135,7 +135,7 @@ void VS::blinkLEDs(
         if (now >= networkConnectionLED.nextSetTime) {
             request.set_value(Constants::LED2_PIN, videoStreamLED.on ? gpiod::line::value::ACTIVE : gpiod::line::value::INACTIVE); 
             
-            networkConnectionLED.on = isNetworkConnected->load();
+            networkConnectionLED.on = ntInst.IsConnected();
             networkConnectionLED.nextSetTime = now + 200ms;
         }
     }
